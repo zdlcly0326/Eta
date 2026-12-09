@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.voice.audio
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
@@ -70,10 +71,15 @@ internal fun validateSpeechSettings(
             }
             TtsProvider.DOUBAO -> {
                 required(secrets.doubaoTts, R.string.voice_i18n_field_doubao_tts_credentials, "豆包播报凭据")
-                required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
-                speechBaseUrl(settings.doubaoTts.baseUrl)
-                if (settings.doubaoTts.legacyAuth) {
-                    required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
+                if (settings.doubaoTts.version == DoubaoTtsVersion.V3) {
+                    required(settings.doubaoVoiceV3, R.string.voice_i18n_field_voice, "音色")
+                    speechBaseUrl(settings.doubaoTts.v3BaseUrl)
+                } else {
+                    required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
+                    speechBaseUrl(settings.doubaoTts.baseUrl)
+                    if (settings.doubaoTts.legacyAuth) {
+                        required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
+                    }
                 }
             }
             TtsProvider.GEMINI -> {
