@@ -1188,6 +1188,9 @@
   <string name="speech_tts_none">关闭</string>
   <string name="speech_tts_qwen">千问</string>
   <string name="speech_tts_doubao">豆包</string>
+  <string name="speech_doubao_version">模型版本</string>
+  <string name="speech_doubao_tts_v2">语音合成 2.0</string>
+  <string name="speech_doubao_tts_v3">语音合成 3.0</string>
   <string name="speech_asr_note_streaming">边说边显示文字。聊天听写点击完成；助手浮窗可在停顿后自动提交。</string>
   <string name="speech_asr_note_flash">录音完成后上传识别，适合短句输入。</string>
   <string name="speech_asr_note_file">录音先上传自有 OSS，再异步转写，等待时间较长。</string>
@@ -1215,6 +1218,7 @@
   <string name="speech_qwen_base_url_note">填写服务根地址，不包含 /api/v1 或 /compatible-mode/v1。地域须与 API Key 匹配。</string>
   <string name="speech_doubao_asr_note">默认使用 volc.seedasr.sauc.duration，按时长计费。</string>
   <string name="speech_doubao_tts_note">默认使用 seed-tts-2.0。</string>
+  <string name="speech_doubao_tts_v3_note">3.0 使用 voice.cn-beijing.volces.com，仅支持 3.0 专属音色，按字符计费。</string>
   <string name="speech_voice">音色</string>
   <string name="speech_voice_custom">自定义音色</string>
   <string name="speech_voice_id">音色 ID</string>
@@ -1254,8 +1258,15 @@
   <string name="speech_voice_doubao_yichen">儒雅逸辰</string>
   <string name="speech_voice_doubao_xiaoming">解说小明</string>
   <string name="speech_voice_doubao_podcast">深夜播客</string>
+  <string name="speech_voice_doubao_v3_tuanzi">团子</string>
+  <string name="speech_voice_doubao_v3_xiaotian">小天</string>
+  <string name="speech_voice_doubao_v3_yunzhou">云舟</string>
+  <string name="speech_voice_doubao_v3_cantonese">粤语男声</string>
+  <string name="speech_voice_doubao_v3_sichuan">四川话女声</string>
+  <string name="speech_voice_doubao_v3_jamie">Jamie</string>
   <string name="speech_qwen_voice_note">模型：qwen3-tts-flash。音色须支持该模型。</string>
   <string name="speech_doubao_voice_note">模型：豆包语音合成 2.0。</string>
+  <string name="speech_doubao_voice_note_v3">模型：豆包语音合成 3.0。仅支持 3.0 专属音色。</string>
   <string name="speech_test_recognition">测试识别</string>
   <string name="speech_test_finish">完成录音</string>
   <string name="speech_test_note">测试会调用所选服务，可能产生费用；使用当前填写的配置，不会自动保存。</string>
