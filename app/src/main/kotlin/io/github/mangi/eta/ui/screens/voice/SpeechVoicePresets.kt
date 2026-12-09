@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.screens.voice
 
 import androidx.annotation.StringRes
 import io.github.mangi.eta.R
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.TtsProvider
 
 internal data class SpeechVoicePreset(
@@ -49,6 +50,15 @@ internal object SpeechVoicePresets {
         SpeechVoicePreset("zh_male_shenyeboke_uranus_bigtts", R.string.speech_voice_doubao_podcast, R.string.speech_voice_male),
     )
 
+    private val doubaoV3 = listOf(
+        SpeechVoicePreset("multi_female_tuanzi_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_tuanzi, R.string.speech_voice_female),
+        SpeechVoicePreset("multi_male_taocheng_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_xiaotian, R.string.speech_voice_male),
+        SpeechVoicePreset("multi_male_m191_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_yunzhou, R.string.speech_voice_male),
+        SpeechVoicePreset("multi_male_cantonesemalevoicedb_3_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_cantonese, R.string.speech_voice_male),
+        SpeechVoicePreset("multi_female_sichuandialectfemalevoicedb_3_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_sichuan, R.string.speech_voice_female),
+        SpeechVoicePreset("multi_male_jamie_v3_uranus_bigtts", R.string.speech_voice_doubao_v3_jamie, R.string.speech_voice_male),
+    )
+
     private val gemini = listOf(
         SpeechVoicePreset("Kore", R.string.speech_voice_gemini_kore, R.string.speech_voice_firm),
         SpeechVoicePreset("Puck", R.string.speech_voice_gemini_puck, R.string.speech_voice_upbeat),
@@ -88,9 +98,9 @@ internal object SpeechVoicePresets {
         SpeechVoicePreset("tide", R.string.speech_voice_deepseek_tide, R.string.speech_voice_male),
     )
 
-    fun forProvider(provider: TtsProvider): List<SpeechVoicePreset> = when (provider) {
+    fun forProvider(provider: TtsProvider, version: DoubaoTtsVersion = DoubaoTtsVersion.V2): List<SpeechVoicePreset> = when (provider) {
         TtsProvider.QWEN -> qwen
-        TtsProvider.DOUBAO -> doubao
+        TtsProvider.DOUBAO -> if (version == DoubaoTtsVersion.V3) doubaoV3 else doubao
         TtsProvider.GEMINI -> gemini
         TtsProvider.MINIMAX -> minimax
         TtsProvider.MIMO -> mimo

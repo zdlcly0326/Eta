@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.ui.components.GlassSpinnerPreference
 import io.github.mangi.eta.ui.components.SettingsTextField
@@ -20,13 +21,13 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
     val voice = when (settings.tts) {
         TtsProvider.NONE -> return
         TtsProvider.QWEN -> settings.qwenVoice
-        TtsProvider.DOUBAO -> settings.doubaoVoice
+        TtsProvider.DOUBAO -> if (settings.doubaoTts.version == DoubaoTtsVersion.V3) settings.doubaoVoiceV3 else settings.doubaoVoice
         TtsProvider.GEMINI -> settings.geminiTts.voice
         TtsProvider.MINIMAX -> settings.minimaxTts.voice
         TtsProvider.MIMO -> settings.mimoTts.voice
         TtsProvider.DEEPSEEK -> settings.deepseekTts.voice
     }
-    val presets = SpeechVoicePresets.forProvider(settings.tts)
+    val presets = SpeechVoicePresets.forProvider(settings.tts, settings.doubaoTts.version)
     val presetIndex = presets.indexOfFirst { it.id == voice }
     var editingCustom by rememberSaveable(settings.tts) { mutableStateOf(false) }
     val custom = editingCustom || presetIndex < 0
@@ -35,7 +36,11 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
             when (settings.tts) {
                 TtsProvider.NONE -> settings
                 TtsProvider.QWEN -> settings.copy(qwenVoice = it)
-                TtsProvider.DOUBAO -> settings.copy(doubaoVoice = it)
+                TtsProvider.DOUBAO -> if (settings.doubaoTts.version == DoubaoTtsVersion.V3) {
+                    settings.copy(doubaoVoiceV3 = it)
+                } else {
+                    settings.copy(doubaoVoice = it)
+                }
                 TtsProvider.GEMINI -> settings.copy(geminiTts = settings.geminiTts.copy(voice = it))
                 TtsProvider.MINIMAX -> settings.copy(minimaxTts = settings.minimaxTts.copy(voice = it))
                 TtsProvider.MIMO -> settings.copy(mimoTts = settings.mimoTts.copy(voice = it))
@@ -80,7 +85,11 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
             stringResource(
                 when (settings.tts) {
                     TtsProvider.QWEN -> R.string.speech_qwen_voice_note
-                    TtsProvider.DOUBAO -> R.string.speech_doubao_voice_note
+                    TtsProvider.DOUBAO -> if (settings.doubaoTts.version == DoubaoTtsVersion.V3) {
+                        R.string.speech_doubao_voice_note_v3
+                    } else {
+                        R.string.speech_doubao_voice_note
+                    }
                     TtsProvider.GEMINI -> R.string.speech_gemini_voice_note
                     TtsProvider.MINIMAX -> R.string.speech_minimax_voice_note
                     TtsProvider.MIMO -> R.string.speech_mimo_voice_note
