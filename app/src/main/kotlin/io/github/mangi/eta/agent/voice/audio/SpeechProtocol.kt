@@ -122,6 +122,12 @@ internal fun validateSpeechSettings(
                 required(settings.deepseekTts.voice, R.string.voice_i18n_field_voice, "音色")
                 speechBaseUrl(settings.deepseekTts.baseUrl)
             }
+            TtsProvider.CUSTOM -> {
+                required(secrets.customTts, R.string.voice_i18n_field_custom_tts_api_key, "自定义播报 API Key")
+                required(settings.customTts.voice, R.string.voice_i18n_field_voice, "音色")
+                required(settings.customTts.model, R.string.voice_i18n_field_custom_tts_model, "自定义播报模型")
+                speechBaseUrl(settings.customTts.baseUrl)
+            }
         }
     } else when (settings.asr) {
         AsrProvider.MIMO -> {
@@ -140,6 +146,11 @@ internal fun validateSpeechSettings(
             if (settings.doubaoAsr.legacyAuth) {
                 required(settings.doubaoAsr.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
             }
+        }
+        AsrProvider.CUSTOM -> {
+            required(secrets.customAsr, R.string.voice_i18n_field_custom_asr_api_key, "自定义识别 API Key")
+            required(settings.customAsr.model, R.string.voice_i18n_field_custom_asr_model, "自定义识别模型")
+            speechBaseUrl(settings.customAsr.baseUrl)
         }
         AsrProvider.QWEN_REALTIME,
         AsrProvider.QWEN_FLASH,
