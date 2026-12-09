@@ -1207,6 +1207,9 @@
   <string name="speech_tts_none">Off</string>
   <string name="speech_tts_qwen">Qwen</string>
   <string name="speech_tts_doubao">Doubao</string>
+  <string name="speech_doubao_version">Model version</string>
+  <string name="speech_doubao_tts_v2">Speech Synthesis 2.0</string>
+  <string name="speech_doubao_tts_v3">Speech Synthesis 3.0</string>
   <string name="speech_asr_note_streaming">Text appears as you speak. Tap Done to finish dictation in chat; the assistant overlay can submit automatically after a pause.</string>
   <string name="speech_asr_note_flash">Audio is uploaded for recognition after you finish recording; best for short input.</string>
   <string name="speech_asr_note_file">Recordings are uploaded to your own OSS bucket first, then transcribed asynchronously; takes longer.</string>
@@ -1235,6 +1238,7 @@
   <string name="speech_qwen_base_url_note">Enter the service root without /api/v1 or /compatible-mode/v1. The region must match the API Key.</string>
   <string name="speech_doubao_asr_note">Defaults to volc.seedasr.sauc.duration, billed by duration.</string>
   <string name="speech_doubao_tts_note">Defaults to seed-tts-2.0.</string>
+  <string name="speech_doubao_tts_v3_note">3.0 uses voice.cn-beijing.volces.com and 3.0-exclusive voices, billed by character.</string>
   <string name="speech_voice">Voice</string>
   <string name="speech_voice_custom">Custom voice</string>
   <string name="speech_voice_id">Voice ID</string>
@@ -1274,8 +1278,15 @@
   <string name="speech_voice_doubao_yichen">Yichen</string>
   <string name="speech_voice_doubao_xiaoming">Xiaoming</string>
   <string name="speech_voice_doubao_podcast">Late Night Podcast</string>
+  <string name="speech_voice_doubao_v3_tuanzi">Tuanzi</string>
+  <string name="speech_voice_doubao_v3_xiaotian">Xiaotian</string>
+  <string name="speech_voice_doubao_v3_yunzhou">Yunzhou</string>
+  <string name="speech_voice_doubao_v3_cantonese">Cantonese, male</string>
+  <string name="speech_voice_doubao_v3_sichuan">Sichuan dialect, female</string>
+  <string name="speech_voice_doubao_v3_jamie">Jamie</string>
   <string name="speech_qwen_voice_note">Model: qwen3-tts-flash. The voice must support this model.</string>
   <string name="speech_doubao_voice_note">Model: Doubao Speech Synthesis 2.0.</string>
+  <string name="speech_doubao_voice_note_v3">Model: Doubao Speech Synthesis 3.0. Only 3.0 voices are supported.</string>
   <string name="speech_test_recognition">Test recognition</string>
   <string name="speech_test_finish">Finish recording</string>
   <string name="speech_test_note">Testing calls the selected service and may incur charges. It uses the current form values and does not save them.</string>
