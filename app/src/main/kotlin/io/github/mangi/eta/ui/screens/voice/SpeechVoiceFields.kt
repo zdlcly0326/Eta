@@ -26,6 +26,7 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
         TtsProvider.MINIMAX -> settings.minimaxTts.voice
         TtsProvider.MIMO -> settings.mimoTts.voice
         TtsProvider.DEEPSEEK -> settings.deepseekTts.voice
+        TtsProvider.CUSTOM -> settings.customTts.voice
     }
     val presets = SpeechVoicePresets.forProvider(settings.tts, settings.doubaoTts.version)
     val presetIndex = presets.indexOfFirst { it.id == voice }
@@ -45,6 +46,7 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
                 TtsProvider.MINIMAX -> settings.copy(minimaxTts = settings.minimaxTts.copy(voice = it))
                 TtsProvider.MIMO -> settings.copy(mimoTts = settings.mimoTts.copy(voice = it))
                 TtsProvider.DEEPSEEK -> settings.copy(deepseekTts = settings.deepseekTts.copy(voice = it))
+                TtsProvider.CUSTOM -> settings.copy(customTts = settings.customTts.copy(voice = it))
             },
         )
     }
@@ -94,6 +96,7 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
                     TtsProvider.MINIMAX -> R.string.speech_minimax_voice_note
                     TtsProvider.MIMO -> R.string.speech_mimo_voice_note
                     TtsProvider.DEEPSEEK -> R.string.speech_deepseek_voice_note
+                    TtsProvider.CUSTOM -> R.string.speech_custom_tts_voice_note
                     TtsProvider.NONE -> error("No synthesis provider")
                 },
             ),

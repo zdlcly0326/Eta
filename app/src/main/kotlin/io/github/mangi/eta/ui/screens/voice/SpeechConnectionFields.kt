@@ -35,6 +35,7 @@ internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Bool
         when (store.settings.asr) {
             AsrProvider.MIMO -> MimoAsrConnectionSection(store)
             AsrProvider.DEEPSEEK -> DeepSeekAsrConnectionSection(store)
+            AsrProvider.CUSTOM -> CustomAsrConnectionSection(store)
             AsrProvider.QWEN_REALTIME, AsrProvider.QWEN_FLASH, AsrProvider.QWEN_FILE, AsrProvider.DOUBAO ->
                 QwenDoubaoConnectionSection(store, synthesis = false)
         }
@@ -47,6 +48,7 @@ internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Bool
         TtsProvider.MINIMAX -> MiniMaxConnectionSection(store)
         TtsProvider.MIMO -> MimoTtsConnectionSection(store)
         TtsProvider.DEEPSEEK -> DeepSeekTtsConnectionSection(store)
+        TtsProvider.CUSTOM -> CustomTtsConnectionSection(store)
     }
 }
 
@@ -254,6 +256,56 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
                         else -> R.string.speech_doubao_asr_note
                     },
                 ),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CustomAsrConnectionSection(store: SpeechSettingsStore) {
+    val config = store.settings.customAsr
+    SpeechApiKeyConnectionSection(
+        baseUrl = config.baseUrl,
+        apiKey = store.credentials.customAsr,
+        onBaseUrl = { store.edit(store.settings.copy(customAsr = config.copy(baseUrl = it))) },
+        onApiKey = { store.credential(SpeechCredentialField.CUSTOM_ASR, it) },
+        note = stringResource(R.string.speech_custom_asr_note),
+    ) {
+        SpeechFieldColumn {
+            SettingsTextField(
+                label = stringResource(R.string.speech_model),
+                value = config.model,
+                onChange = { store.edit(store.settings.copy(customAsr = config.copy(model = it.trim()))) },
+            )
+            SettingsTextField(
+                label = stringResource(R.string.speech_language),
+                value = config.language,
+                onChange = { store.edit(store.settings.copy(customAsr = config.copy(language = it.trim()))) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CustomTtsConnectionSection(store: SpeechSettingsStore) {
+    val config = store.settings.customTts
+    SpeechApiKeyConnectionSection(
+        baseUrl = config.baseUrl,
+        apiKey = store.credentials.customTts,
+        onBaseUrl = { store.edit(store.settings.copy(customTts = config.copy(baseUrl = it))) },
+        onApiKey = { store.credential(SpeechCredentialField.CUSTOM_TTS, it) },
+        note = stringResource(R.string.speech_custom_tts_note),
+    ) {
+        SpeechFieldColumn {
+            SettingsTextField(
+                label = stringResource(R.string.speech_model),
+                value = config.model,
+                onChange = { store.edit(store.settings.copy(customTts = config.copy(model = it.trim()))) },
+            )
+            SettingsTextField(
+                label = stringResource(R.string.speech_format),
+                value = config.format,
+                onChange = { store.edit(store.settings.copy(customTts = config.copy(format = it.trim()))) },
             )
         }
     }
