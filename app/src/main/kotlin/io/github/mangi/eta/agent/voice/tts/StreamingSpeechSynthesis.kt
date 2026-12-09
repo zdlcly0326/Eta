@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.voice.tts
 
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
@@ -24,6 +25,13 @@ internal fun supportsSpeechSession(provider: TtsProvider): Boolean = when (provi
     TtsProvider.NONE, TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO -> false
 }
 
+/** 3.0 只走逐段 HTTP 流式，不套用 2.0 的双向 WebSocket 会话。 */
+internal fun supportsSpeechSession(settings: SpeechSettings): Boolean = when (settings.tts) {
+    TtsProvider.QWEN, TtsProvider.DEEPSEEK -> true
+    TtsProvider.DOUBAO -> settings.doubaoTts.version == DoubaoTtsVersion.V2
+    TtsProvider.NONE, TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO -> false
+}
+
 /**
  * 整篇朗读在一个流式合成会话里完成：文本按句送入同一会话，服务端连续生成音频。
  * 与逐段独立请求相比，语调、音量和语速前后连贯，也没有段与段之间的接缝与停顿抖动。
@@ -37,7 +45,15 @@ internal suspend fun streamSpeech(
 ) = withTimeout(STREAM_TIMEOUT_MS) {
     when (settings.tts) {
         TtsProvider.QWEN -> streamQwen(settings, credentials, chunks, onAudio)
-        TtsProvider.DOUBAO -> streamDoubao(settings, credentials, chunks, onAudio)
+        TtsProvider.DOUBAO -> {
+            if (settings.doubaoTts.version != DoubaoTtsVersion.V2) {
+                throw SpeechFailure(
+                    SpeechErrorCode.CONFIGURATION,
+                    AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "当前语音服务使用逐段流式合成"),
+                )
+            }
+            streamDoubao(settings, credentials, chunks, onAudio)
+        }
         TtsProvider.DEEPSEEK -> streamDeepSeekSpeech(settings.deepseekTts, credentials.deepseekTts, chunks, onAudio)
         TtsProvider.NONE -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,

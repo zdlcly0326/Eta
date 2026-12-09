@@ -2,10 +2,14 @@ package io.github.mangi.eta.agent.voice.tts
 
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.UUID
 import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -33,6 +37,9 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
         TtsProvider.QWEN, TtsProvider.DOUBAO -> Unit
     }
     val qwen = settings.tts == TtsProvider.QWEN
+    if (!qwen && settings.doubaoTts.version == DoubaoTtsVersion.V3) {
+        return@withTimeout synthesizeDoubaoV3(settings, credentials, text, onAudio)
+    }
     val request = if (qwen) {
         SpeechHttp.jsonRequest(speechBaseUrl(settings.qwenTts.endpoint()) + "/api/v1/services/aigc/multimodal-generation/generation",
             credentials.qwenTts, JSONObject().put("model", "qwen3-tts-flash")
@@ -61,6 +68,68 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
             decoder.line(line)
         }
         decoder.end()
+    }
+}
+
+/**
+ * 豆包语音合成 3.0：一次性提交文本，服务端以 JSONL 事件流返回音频。
+ * 用 X-Api-Key 鉴权，音色 ID 作为路径参数；请求 pcm 输出以复用本机 PCM 播放链路。
+ */
+private suspend fun synthesizeDoubaoV3(
+    settings: SpeechSettings,
+    credentials: SpeechCredentials,
+    text: String,
+    onAudio: (ByteArray) -> Unit,
+) {
+    val config = settings.doubaoTts
+    val voice = settings.doubaoVoiceV3.trim()
+    val request = Request.Builder()
+        .url(
+            speechBaseUrl(config.v3BaseUrl) +
+                "/api/v3/text-to-speech/" + URLEncoder.encode(voice, StandardCharsets.UTF_8.name()) + "/streaming",
+        )
+        .header("X-Api-Key", credentials.doubaoTts.trim())
+        .header("X-Request-Id", UUID.randomUUID().toString())
+        .post(
+            JSONObject()
+                .put("text", text)
+                .put("model_id", "doubao-seed-tts-3.0")
+                .put("language_code", "auto")
+                .put("output_format", JSONObject().put("format", "pcm").put("sample_rate", 24000))
+                .put("enable_subtitle", false)
+                .toString().toRequestBody("application/json; charset=utf-8".toMediaType()),
+        )
+        .build()
+    SpeechHttp.read(request) { response ->
+        val source = response.body.source()
+        val audio = SpeechSegmentAudio(onAudio)
+        var finished = false
+        while (!source.exhausted() && !finished) {
+            val line = try {
+                source.readUtf8LineStrict(SpeechHttp.MAX_JSON_BYTES)
+            } catch (error: java.io.EOFException) {
+                if (source.buffer.size > SpeechHttp.MAX_JSON_BYTES) {
+                    throw SpeechFailure(
+                        SpeechErrorCode.PROTOCOL,
+                        AppStrings.get(R.string.voice_i18n_audio_chunk_too_large, "语音音频块过大"),
+                    )
+                }
+                source.readUtf8()
+            }
+            if (line.isBlank()) continue
+            val message = JSONObject(line)
+            when (message.optString("event")) {
+                "audio" -> message.optString("audio").takeIf { it.isNotEmpty() }?.let {
+                    audio.write(Base64.getDecoder().decode(it))
+                }
+                "final" -> finished = message.optBoolean("is_final", true)
+                "error" -> throw SpeechFailure(
+                    SpeechErrorCode.SERVER,
+                    AppStrings.get(R.string.voice_i18n_doubao_tts_stream_failed, "豆包语音合成失败，请检查音色和服务配置"),
+                )
+            }
+        }
+        audio.end(finished)
     }
 }
 
