@@ -36,6 +36,7 @@ Eta 的「设置 → 语音」分别配置语音识别（ASR）与语音播报�
 | MIMO ASR | 专用语音识别，录音结束后转写 | MiMo API Key；识别语言可选自动、中文、英文 |
 | 千问 TTS | `qwen3-tts-flash-realtime`，不可用时回落 `qwen3-tts-flash` | 百炼地域、独立播报 API Key、音色；默认 Cherry |
 | 豆包 TTS | 语音合成 2.0，双向流式，不可用时回落单向流式 | 独立播报 API Key、音色；默认 VV，资源 ID `seed-tts-2.0` |
+| 豆包 TTS 3.0 | 语音合成 3.0，单向流式（HTTP JSONL） | 独立播报 API Key、3.0 专属音色；默认团子，服务地址 `voice.cn-beijing.volces.com` |
 | Gemini TTS | Interactions 语音合成，分段流式 | Google AI Studio API Key、语音模型、音色；可选朗读风格 |
 | MiniMax TTS | HTTP 语音合成，分段流式 | MiniMax API Key、语音模型、音色与语速 |
 | MIMO TTS | 预置音色语音合成，分段流式 | 独立播报 API Key、音色；可选朗读风格 |

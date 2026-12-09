@@ -83,6 +83,10 @@
     <string name="voice_i18n_field_deepseek_asr_api_key">DeepSeek 识别 API Key</string>
     <string name="voice_i18n_field_doubao_asr_credentials">豆包识别凭据</string>
     <string name="voice_i18n_field_qwen_asr_api_key">千问识别 API Key</string>
+    <string name="voice_i18n_field_custom_asr_api_key">自定义识别 API Key</string>
+    <string name="voice_i18n_field_custom_tts_api_key">自定义播报 API Key</string>
+    <string name="voice_i18n_field_custom_asr_model">自定义识别模型</string>
+    <string name="voice_i18n_field_custom_tts_model">自定义播报模型</string>
     <string name="voice_i18n_field_oss_bucket">OSS Bucket</string>
     <string name="voice_i18n_field_oss_region">OSS 地域</string>
     <string name="voice_i18n_field_oss_access_key_id">OSS AccessKey ID</string>
@@ -154,4 +158,10 @@
     <string name="voice_i18n_minimax_tts_auth_failed">MiniMax 认证失败，请检查 API Key</string>
     <string name="voice_i18n_minimax_tts_invalid_config">MiniMax 无法处理当前文本或音色，请检查配置</string>
     <string name="voice_i18n_minimax_tts_failed_code">MiniMax 语音合成失败（%1$d）</string>
+
+    <!-- 自定义 OpenAI 兼容识别与合成 -->
+    <string name="voice_i18n_custom_asr_size_limit">录音超过自定义识别接口的大小限制</string>
+    <string name="voice_i18n_custom_asr_failed">自定义语音识别失败，请检查服务权限和配置</string>
+    <string name="voice_i18n_custom_asr_invalid_result">自定义语音识别未返回有效结果</string>
+    <string name="voice_i18n_custom_tts_audio_too_large">自定义语音合成返回的音频过大</string>
 </resources>

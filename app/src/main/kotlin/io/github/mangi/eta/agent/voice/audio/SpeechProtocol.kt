@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.voice.audio
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
@@ -70,10 +71,15 @@ internal fun validateSpeechSettings(
             }
             TtsProvider.DOUBAO -> {
                 required(secrets.doubaoTts, R.string.voice_i18n_field_doubao_tts_credentials, "豆包播报凭据")
-                required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
-                speechBaseUrl(settings.doubaoTts.baseUrl)
-                if (settings.doubaoTts.legacyAuth) {
-                    required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
+                if (settings.doubaoTts.version == DoubaoTtsVersion.V3) {
+                    required(settings.doubaoVoiceV3, R.string.voice_i18n_field_voice, "音色")
+                    speechBaseUrl(settings.doubaoTts.v3BaseUrl)
+                } else {
+                    required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
+                    speechBaseUrl(settings.doubaoTts.baseUrl)
+                    if (settings.doubaoTts.legacyAuth) {
+                        required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
+                    }
                 }
             }
             TtsProvider.GEMINI -> {
@@ -116,6 +122,12 @@ internal fun validateSpeechSettings(
                 required(settings.deepseekTts.voice, R.string.voice_i18n_field_voice, "音色")
                 speechBaseUrl(settings.deepseekTts.baseUrl)
             }
+            TtsProvider.CUSTOM -> {
+                required(secrets.customTts, R.string.voice_i18n_field_custom_tts_api_key, "自定义播报 API Key")
+                required(settings.customTts.voice, R.string.voice_i18n_field_voice, "音色")
+                required(settings.customTts.model, R.string.voice_i18n_field_custom_tts_model, "自定义播报模型")
+                speechBaseUrl(settings.customTts.baseUrl)
+            }
         }
     } else when (settings.asr) {
         AsrProvider.MIMO -> {
@@ -134,6 +146,11 @@ internal fun validateSpeechSettings(
             if (settings.doubaoAsr.legacyAuth) {
                 required(settings.doubaoAsr.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
             }
+        }
+        AsrProvider.CUSTOM -> {
+            required(secrets.customAsr, R.string.voice_i18n_field_custom_asr_api_key, "自定义识别 API Key")
+            required(settings.customAsr.model, R.string.voice_i18n_field_custom_asr_model, "自定义识别模型")
+            speechBaseUrl(settings.customAsr.baseUrl)
         }
         AsrProvider.QWEN_REALTIME,
         AsrProvider.QWEN_FLASH,

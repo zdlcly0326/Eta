@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.voice.tts
 
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
@@ -21,7 +22,14 @@ import io.github.mangi.eta.agent.voice.audio.speechBaseUrl
 
 internal fun supportsSpeechSession(provider: TtsProvider): Boolean = when (provider) {
     TtsProvider.QWEN, TtsProvider.DOUBAO, TtsProvider.DEEPSEEK -> true
-    TtsProvider.NONE, TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO -> false
+    TtsProvider.NONE, TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO, TtsProvider.CUSTOM -> false
+}
+
+/** 3.0 只走逐段 HTTP 流式，不套用 2.0 的双向 WebSocket 会话。 */
+internal fun supportsSpeechSession(settings: SpeechSettings): Boolean = when (settings.tts) {
+    TtsProvider.QWEN, TtsProvider.DEEPSEEK -> true
+    TtsProvider.DOUBAO -> settings.doubaoTts.version == DoubaoTtsVersion.V2
+    TtsProvider.NONE, TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO, TtsProvider.CUSTOM -> false
 }
 
 /**
@@ -37,13 +45,21 @@ internal suspend fun streamSpeech(
 ) = withTimeout(STREAM_TIMEOUT_MS) {
     when (settings.tts) {
         TtsProvider.QWEN -> streamQwen(settings, credentials, chunks, onAudio)
-        TtsProvider.DOUBAO -> streamDoubao(settings, credentials, chunks, onAudio)
+        TtsProvider.DOUBAO -> {
+            if (settings.doubaoTts.version != DoubaoTtsVersion.V2) {
+                throw SpeechFailure(
+                    SpeechErrorCode.CONFIGURATION,
+                    AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "当前语音服务使用逐段流式合成"),
+                )
+            }
+            streamDoubao(settings, credentials, chunks, onAudio)
+        }
         TtsProvider.DEEPSEEK -> streamDeepSeekSpeech(settings.deepseekTts, credentials.deepseekTts, chunks, onAudio)
         TtsProvider.NONE -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
             AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "请先选择语音播报服务"),
         )
-        TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO ->
+        TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO, TtsProvider.CUSTOM ->
             throw SpeechFailure(
                 SpeechErrorCode.CONFIGURATION,
                 AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "当前语音服务使用逐段流式合成"),

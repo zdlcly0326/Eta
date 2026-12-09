@@ -37,6 +37,10 @@ internal suspend fun recognizeSpeechFile(
                 onProgress(AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别"))
                 recognizeDeepSeekSpeech(settings.deepseekAsr, credentials.deepseekAsr, wav)
             }
+            AsrProvider.CUSTOM -> {
+                onProgress(AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别"))
+                recognizeCustomSpeech(settings.customAsr, credentials.customAsr, wav)
+            }
             AsrProvider.QWEN_FLASH -> {
                 onProgress(AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别"))
                 recognizeQwenShortAudio(settings, credentials, wav)

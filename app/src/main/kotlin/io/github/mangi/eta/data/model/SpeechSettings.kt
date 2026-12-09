@@ -6,10 +6,13 @@ private const val MIMO_SPEECH_BASE_URL = "https://api.xiaomimimo.com/v1"
 private const val DEEPSEEK_SPEECH_BASE_URL = "https://api.deepseek.com"
 
 @Serializable
-enum class AsrProvider { QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEEPSEEK }
+enum class AsrProvider { QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEEPSEEK, CUSTOM }
 
 @Serializable
-enum class TtsProvider { NONE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK }
+enum class TtsProvider { NONE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK, CUSTOM }
+
+@Serializable
+enum class DoubaoTtsVersion { V2, V3 }
 
 @Serializable
 enum class SpeechRegion { BEIJING, SINGAPORE }
@@ -44,6 +47,8 @@ data class DoubaoSpeechConfig(
     val legacyAuth: Boolean = false,
     val appId: String = "",
     val resourceId: String = "",
+    val version: DoubaoTtsVersion = DoubaoTtsVersion.V2,
+    val v3BaseUrl: String = "https://voice.cn-beijing.volces.com",
 )
 
 @Serializable
@@ -87,6 +92,21 @@ data class DeepSeekAsrConfig(
 )
 
 @Serializable
+data class CustomAsrConfig(
+    val baseUrl: String = "https://api.openai.com/v1",
+    val model: String = "whisper-1",
+    val language: String = "",
+)
+
+@Serializable
+data class CustomTtsConfig(
+    val baseUrl: String = "https://api.openai.com/v1",
+    val model: String = "tts-1",
+    val voice: String = "alloy",
+    val format: String = "wav",
+)
+
+@Serializable
 data class DeepSeekTtsConfig(
     val baseUrl: String = DEEPSEEK_SPEECH_BASE_URL,
     val voice: String = "stella",
@@ -115,6 +135,7 @@ data class SpeechSettings(
     val doubaoTts: DoubaoSpeechConfig = DoubaoSpeechConfig(),
     val qwenVoice: String = "Cherry",
     val doubaoVoice: String = "zh_female_vv_uranus_bigtts",
+    val doubaoVoiceV3: String = "multi_female_tuanzi_v3_uranus_bigtts",
     val geminiTts: GeminiTtsConfig = GeminiTtsConfig(),
     val minimaxTts: MiniMaxTtsConfig = MiniMaxTtsConfig(),
     val oss: SpeechOssConfig = SpeechOssConfig(),
@@ -128,6 +149,8 @@ data class SpeechSettings(
     val mimoTts: MimoTtsConfig = MimoTtsConfig(),
     val deepseekAsr: DeepSeekAsrConfig = DeepSeekAsrConfig(),
     val deepseekTts: DeepSeekTtsConfig = DeepSeekTtsConfig(),
+    val customAsr: CustomAsrConfig = CustomAsrConfig(),
+    val customTts: CustomTtsConfig = CustomTtsConfig(),
 ) {
     companion object {
         const val DEFAULT_AUTO_SEND_SILENCE_MS = 2_000
@@ -137,7 +160,7 @@ data class SpeechSettings(
 
 internal enum class SpeechCredentialField {
     QWEN_ASR, QWEN_TTS, DOUBAO_ASR, DOUBAO_TTS, GEMINI_TTS, MINIMAX_TTS, OSS_KEY_ID, OSS_KEY_SECRET,
-    MIMO_ASR, MIMO_TTS, DEEPSEEK_ASR, DEEPSEEK_TTS,
+    MIMO_ASR, MIMO_TTS, DEEPSEEK_ASR, DEEPSEEK_TTS, CUSTOM_ASR, CUSTOM_TTS,
 }
 
 /** 凭据不属于 Settings，避免被普通配置导出或调试输出带出。 */
@@ -155,6 +178,8 @@ class SpeechCredentials(
     val mimoTts: String = "",
     val deepseekAsr: String = "",
     val deepseekTts: String = "",
+    val customAsr: String = "",
+    val customTts: String = "",
 ) {
     internal fun withValue(field: SpeechCredentialField, value: String): SpeechCredentials = SpeechCredentials(
         qwenAsr = if (field == SpeechCredentialField.QWEN_ASR) value else qwenAsr,
@@ -169,6 +194,8 @@ class SpeechCredentials(
         mimoTts = if (field == SpeechCredentialField.MIMO_TTS) value else mimoTts,
         deepseekAsr = if (field == SpeechCredentialField.DEEPSEEK_ASR) value else deepseekAsr,
         deepseekTts = if (field == SpeechCredentialField.DEEPSEEK_TTS) value else deepseekTts,
+        customAsr = if (field == SpeechCredentialField.CUSTOM_ASR) value else customAsr,
+        customTts = if (field == SpeechCredentialField.CUSTOM_TTS) value else customTts,
     )
 
     override fun toString(): String = "SpeechCredentials(redacted)"
