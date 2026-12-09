@@ -1177,6 +1177,15 @@
   <string name="speech_tts_none">關閉</string>
   <string name="speech_tts_qwen">千問</string>
   <string name="speech_tts_doubao">豆包</string>
+  <string name="speech_asr_custom">自訂（OpenAI 相容）</string>
+  <string name="speech_tts_custom">自訂（OpenAI 相容）</string>
+  <string name="speech_asr_note_custom">錄音結束後上傳至 OpenAI 相容的轉寫介面，不提供即時預覽。</string>
+  <string name="speech_custom_asr_note">OpenAI 相容轉寫介面。填寫服務根位址（通常以 /v1 結尾）、模型與選填語言。</string>
+  <string name="speech_custom_tts_note">OpenAI 相容合成介面（/audio/speech）。填寫服務根位址、模型與音訊格式（建議 wav）。</string>
+  <string name="speech_custom_tts_voice_note">填寫你的自訂合成介面支援的音色 ID。</string>
+  <string name="speech_model">模型</string>
+  <string name="speech_format">音訊格式</string>
+  <string name="speech_language">語言（選填）</string>
   <string name="speech_doubao_version">模型版本</string>
   <string name="speech_doubao_tts_v2">語音合成 2.0</string>
   <string name="speech_doubao_tts_v3">語音合成 3.0</string>
