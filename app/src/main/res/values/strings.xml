@@ -1356,6 +1356,15 @@
   <string name="speech_tts_mimo">MIMO</string>
   <string name="speech_asr_deepseek">DeepSeek · 语音识别</string>
   <string name="speech_tts_deepseek">DeepSeek</string>
+  <string name="speech_asr_custom">Custom (OpenAI-compatible)</string>
+  <string name="speech_tts_custom">Custom (OpenAI-compatible)</string>
+  <string name="speech_asr_note_custom">Records first, then uploads to an OpenAI-compatible /audio/transcriptions endpoint. No live preview.</string>
+  <string name="speech_custom_asr_note">OpenAI-compatible transcriptions endpoint. Fill in the service root (usually ends with /v1), model, and optional language.</string>
+  <string name="speech_custom_tts_note">OpenAI-compatible speech endpoint (/audio/speech). Fill in the service root, model, and audio format (wav is recommended).</string>
+  <string name="speech_custom_tts_voice_note">Fill in any voice ID supported by your custom speech endpoint.</string>
+  <string name="speech_model">Model</string>
+  <string name="speech_format">Audio format</string>
+  <string name="speech_language">Language (optional)</string>
   <string name="speech_asr_note_deepseek">录音结束后返回文字，不提供实时预览或停顿自动发送。单次最长 120 秒、最大 8 MiB，语种自动识别。</string>
   <string name="speech_deepseek_asr_connection_note">填写 DeepSeek API Key，无需配置 OSS；若留空且已在模型提供商中配置 DeepSeek，将自动复用其凭据。</string>
   <string name="speech_deepseek_asr_connection_note_with_provider">已检测到模型提供商中的 DeepSeek 凭据，API Key 留空将自动复用，也可填写独立 Key 覆盖；无需配置 OSS。</string>

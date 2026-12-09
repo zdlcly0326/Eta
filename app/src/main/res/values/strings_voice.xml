@@ -83,6 +83,10 @@
     <string name="voice_i18n_field_deepseek_asr_api_key">DeepSeek recognition API Key</string>
     <string name="voice_i18n_field_doubao_asr_credentials">Doubao recognition credentials</string>
     <string name="voice_i18n_field_qwen_asr_api_key">Qwen recognition API Key</string>
+    <string name="voice_i18n_field_custom_asr_api_key">Custom ASR API Key</string>
+    <string name="voice_i18n_field_custom_tts_api_key">Custom TTS API Key</string>
+    <string name="voice_i18n_field_custom_asr_model">Custom ASR model</string>
+    <string name="voice_i18n_field_custom_tts_model">Custom TTS model</string>
     <string name="voice_i18n_field_oss_bucket">OSS Bucket</string>
     <string name="voice_i18n_field_oss_region">OSS region</string>
     <string name="voice_i18n_field_oss_access_key_id">OSS AccessKey ID</string>
@@ -154,4 +158,10 @@
     <string name="voice_i18n_minimax_tts_auth_failed">MiniMax authentication failed. Check your API Key.</string>
     <string name="voice_i18n_minimax_tts_invalid_config">MiniMax cannot process the current text or voice. Check your configuration.</string>
     <string name="voice_i18n_minimax_tts_failed_code">MiniMax speech synthesis failed (%1$d)</string>
+
+    <!-- Custom OpenAI-compatible ASR & TTS -->
+    <string name="voice_i18n_custom_asr_size_limit">Recording exceeds the custom ASR size limit</string>
+    <string name="voice_i18n_custom_asr_failed">Custom speech recognition failed. Check service permissions and configuration.</string>
+    <string name="voice_i18n_custom_asr_invalid_result">Custom speech recognition did not return a valid result</string>
+    <string name="voice_i18n_custom_tts_audio_too_large">Custom speech synthesis returned too much audio</string>
 </resources>
