@@ -12,6 +12,9 @@ enum class AsrProvider { QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEE
 enum class TtsProvider { NONE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK }
 
 @Serializable
+enum class DoubaoTtsVersion { V2, V3 }
+
+@Serializable
 enum class SpeechRegion { BEIJING, SINGAPORE }
 
 @Serializable
@@ -44,6 +47,8 @@ data class DoubaoSpeechConfig(
     val legacyAuth: Boolean = false,
     val appId: String = "",
     val resourceId: String = "",
+    val version: DoubaoTtsVersion = DoubaoTtsVersion.V2,
+    val v3BaseUrl: String = "https://voice.cn-beijing.volces.com",
 )
 
 @Serializable
@@ -115,6 +120,7 @@ data class SpeechSettings(
     val doubaoTts: DoubaoSpeechConfig = DoubaoSpeechConfig(),
     val qwenVoice: String = "Cherry",
     val doubaoVoice: String = "zh_female_vv_uranus_bigtts",
+    val doubaoVoiceV3: String = "multi_female_tuanzi_v3_uranus_bigtts",
     val geminiTts: GeminiTtsConfig = GeminiTtsConfig(),
     val minimaxTts: MiniMaxTtsConfig = MiniMaxTtsConfig(),
     val oss: SpeechOssConfig = SpeechOssConfig(),
