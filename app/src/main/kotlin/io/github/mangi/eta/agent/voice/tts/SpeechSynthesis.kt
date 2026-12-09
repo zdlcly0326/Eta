@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.voice.tts
 
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.CustomTtsConfig
 import io.github.mangi.eta.data.model.DoubaoTtsVersion
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
@@ -30,6 +31,7 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
         TtsProvider.MINIMAX -> return@withTimeout synthesizeMiniMax(settings.minimaxTts, credentials.minimaxTts, text, onAudio)
         TtsProvider.MIMO -> return@withTimeout synthesizeMimo(settings.mimoTts, credentials.mimoTts, text, onAudio)
         TtsProvider.DEEPSEEK -> return@withTimeout synthesizeDeepSeek(settings.deepseekTts, credentials.deepseekTts, text, onAudio)
+        TtsProvider.CUSTOM -> return@withTimeout synthesizeCustom(settings.customTts, credentials.customTts, text, onAudio)
         TtsProvider.NONE -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
             AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "请先选择语音播报服务"),
@@ -132,6 +134,37 @@ private suspend fun synthesizeDoubaoV3(
         audio.end(finished)
     }
 }
+
+/** 自定义 TTS：OpenAI 兼容的 /audio/speech，一次请求返回完整音频文件。 */
+private suspend fun synthesizeCustom(config: CustomTtsConfig, key: String, text: String, onAudio: (ByteArray) -> Unit) {
+    val body = JSONObject()
+        .put("model", config.model.trim())
+        .put("input", text)
+        .put("voice", config.voice.trim())
+        .put("response_format", config.format.trim().ifBlank { "wav" })
+    val request = SpeechHttp.jsonRequest(speechBaseUrl(config.baseUrl) + "/audio/speech", key, body).build()
+    SpeechHttp.read(request) { response ->
+        val source = response.body.source()
+        if (response.body.contentLength() > MAX_CUSTOM_TTS_AUDIO_BYTES || source.request(MAX_CUSTOM_TTS_AUDIO_BYTES + 1)) {
+            throw SpeechFailure(
+                SpeechErrorCode.PROTOCOL,
+                AppStrings.get(R.string.voice_i18n_custom_tts_audio_too_large, "自定义语音合成返回的音频过大"),
+            )
+        }
+        val bytes = source.readByteArray()
+        if (bytes.isEmpty()) {
+            throw SpeechFailure(
+                SpeechErrorCode.PROTOCOL,
+                AppStrings.get(R.string.voice_i18n_audio_incomplete, "语音音频不完整，请重试"),
+            )
+        }
+        val audio = SpeechSegmentAudio(onAudio)
+        audio.write(bytes)
+        audio.end(true)
+    }
+}
+
+private const val MAX_CUSTOM_TTS_AUDIO_BYTES = 24_000L * 2 * 180 + 128 * 1024
 
 /** SSE 事件边界与 HTTP chunk 边界无关；豆包则每行一个 JSON 对象。 */
 internal class SpeechAudioStreamDecoder(private val qwen: Boolean, onAudio: (ByteArray) -> Unit) {
