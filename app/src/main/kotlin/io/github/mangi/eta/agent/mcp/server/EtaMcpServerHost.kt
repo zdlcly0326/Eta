@@ -23,6 +23,14 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import io.github.mangi.eta.agent.mcp.server.remote.ConnectVia
+import io.github.mangi.eta.agent.mcp.server.remote.RemoteConnectStore
+import io.github.mangi.eta.agent.mcp.server.remote.RemoteMode
+import io.github.mangi.eta.agent.mcp.server.remote.RemoteOAuth
+import io.github.mangi.eta.agent.mcp.server.remote.TailscaleNode
+import java.security.SecureRandom
+import java.util.Base64
 
 /**
  * Eta MCP 服务的进程内宿主：按配置启停 HTTP 监听，持有前台执行租约，
@@ -62,6 +70,93 @@ internal object EtaMcpServerHost {
 
     private var running: Running? = null
 
+    /** 与内嵌 Tailscale 子进程之间的共享密钥，每次进程启动重新生成。 */
+    private val remoteSecret: String = ByteArray(32).also(SecureRandom()::nextBytes)
+        .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+    private var tailscaleNode: TailscaleNode? = null
+    private var oauth: RemoteOAuth? = null
+
+    private val mutableTailscaleState = MutableStateFlow<TailscaleNode.State>(TailscaleNode.State.Off)
+    val tailscaleState: StateFlow<TailscaleNode.State> = mutableTailscaleState.asStateFlow()
+    private var tailscaleMirror: kotlinx.coroutines.Job? = null
+
+    /** 设置页打开时调用：备好节点对象并把它的状态镜像到 [tailscaleState]。 */
+    @Synchronized
+    fun initRemote(context: Context) {
+        val appContext = context.applicationContext
+        RemoteConnectStore.init(appContext)
+        if (tailscaleNode == null) {
+            val node = TailscaleNode(appContext, remoteSecret)
+            tailscaleNode = node
+            tailscaleMirror = kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+            ).launch { node.state.collect { mutableTailscaleState.value = it } }
+        }
+    }
+
+    /** 远程公网地址（Tailscale 就绪或自建网关已填），没有时为空。 */
+    fun publicBase(context: Context): String? {
+        RemoteConnectStore.init(context)
+        val remote = RemoteConnectStore.state.value
+        return when (remote.mode) {
+            RemoteMode.TAILSCALE ->
+                (tailscaleNode?.state?.value as? TailscaleNode.State.Ready)?.url
+            RemoteMode.GATEWAY -> remote.gatewayBase.trim().trimEnd('/').takeIf { it.isNotBlank() }
+        }
+    }
+
+    /** 点「登录 Tailscale」：打开远程与服务，起内嵌节点。 */
+    @Synchronized
+    fun startTailscale(context: Context) {
+        val appContext = context.applicationContext
+        RemoteConnectStore.update(appContext) {
+            it.copy(mode = RemoteMode.TAILSCALE, tailscaleOn = true)
+        }
+        McpServerHostSettingsRepository.update(appContext) { it.copy(enabled = true) }
+        applySettings(appContext)
+    }
+
+    /** 取消/停下远程（保留登录状态）。 */
+    @Synchronized
+    fun stopTailscale(context: Context) {
+        RemoteConnectStore.update(context.applicationContext) { it.copy(tailscaleOn = false) }
+        tailscaleNode?.stop()
+    }
+
+    /** 退出 Tailscale：注销设备、删登录状态、撤销 OAuth 授权。阻塞，须在 IO 线程。 */
+    fun logoutTailscale(context: Context) {
+        val appContext = context.applicationContext
+        RemoteConnectStore.update(appContext) { it.copy(tailscaleOn = false) }
+        tailscaleNode?.logout()
+        oauth?.revokeAll()
+        RemoteConnectStore.clearOauthClients(appContext)
+    }
+
+    fun revokeOauthClient(context: Context, clientId: String) {
+        ensureOAuth(context.applicationContext).revokeClient(clientId)
+    }
+
+    private fun ensureOAuth(context: Context): RemoteOAuth =
+        oauth ?: RemoteOAuth(
+            context = context,
+            issuer = { publicBase(context) },
+            onApproved = { clientId, name, host ->
+                RemoteConnectStore.recordClient(context, name, ConnectVia.REMOTE, oauthKey = "oauth:$clientId", host = host)
+            },
+        ).also { oauth = it }
+
+    private fun syncTailscale(context: Context) {
+        RemoteConnectStore.init(context)
+        val remote = RemoteConnectStore.state.value
+        val current = running
+        if (current != null && remote.mode == RemoteMode.TAILSCALE && remote.tailscaleOn) {
+            initRemote(context)
+            tailscaleNode?.start(current.port)
+        } else {
+            tailscaleNode?.stop()
+        }
+    }
+
     /** 由设置页与主界面在前台调用；前台服务只能从用户可见的入口启动。 */
     @Synchronized
     fun applySettings(context: Context) {
@@ -71,15 +166,18 @@ internal object EtaMcpServerHost {
         val current = running
         if (!settings.enabled) {
             stopLocked(appContext)
+            tailscaleNode?.stop()
             return
         }
         if (current != null && current.lanEnabled == settings.lanEnabled && current.port == settings.port) {
             mutableStatus.value = mutableStatus.value.copy(lanAddresses = if (settings.lanEnabled) lanAddresses(appContext) else emptyList())
             McpServerForegroundService.refresh()
+            syncTailscale(appContext)
             return
         }
         stopLocked(appContext)
         startLocked(appContext, settings)
+        syncTailscale(appContext)
     }
 
     fun disable(context: Context) {
@@ -111,9 +209,22 @@ internal object EtaMcpServerHost {
             backend = bridge,
             access = McpServerAccess(
                 token = McpServerHostSettingsRepository::cachedToken,
-                lanEnabled = { settings.lanEnabled },
+                lanEnabled = { McpServerHostSettingsRepository.settings.value.lanEnabled },
+                remoteSecret = { remoteSecret },
+                oauthToken = { presented -> ensureOAuth(context).validateAccessToken(presented) },
             ),
             serverVersion = BuildConfig.VERSION_NAME,
+            oauth = ensureOAuth(context),
+            onClient = { name, via ->
+                RemoteConnectStore.recordClient(
+                    context, name,
+                    when (via) {
+                        "remote" -> ConnectVia.REMOTE
+                        "wifi" -> ConnectVia.WIFI
+                        else -> ConnectVia.USB
+                    },
+                )
+            },
         )
         val bindAddress = InetAddress.getByName(if (settings.lanEnabled) "0.0.0.0" else "127.0.0.1")
         val server = try {

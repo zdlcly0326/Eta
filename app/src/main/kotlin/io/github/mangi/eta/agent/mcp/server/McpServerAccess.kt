@@ -11,6 +11,10 @@ internal class McpServerAccess(
     private val token: () -> String?,
     private val lanEnabled: () -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** 内嵌 Tailscale 子进程转发时带的共享密钥；对上才算远程请求。 */
+    private val remoteSecret: () -> String? = { null },
+    /** 网页版 AI 的 OAuth 访问令牌校验。 */
+    private val oauthToken: (String) -> Boolean = { false },
 ) {
     sealed interface Decision {
         data object Allowed : Decision
@@ -23,15 +27,16 @@ internal class McpServerAccess(
 
     fun check(request: McpHttpRequest): Decision {
         val remote = request.remoteAddress
-        if (!remote.isLoopbackAddress && !(lanEnabled() && isPrivateNetwork(remote))) {
+        val viaRemote = isRemoteRequest(request)
+        if (!viaRemote && !remote.isLoopbackAddress && !(lanEnabled() && isPrivateNetwork(remote))) {
             return Decision.Denied(403, "Remote address not allowed")
         }
         // 浏览器发起的请求都会带 Origin；MCP 客户端不需要它。一律拒绝可阻断 DNS rebinding 与网页跨站调用。
         if (request.header("origin") != null) return Decision.Denied(403, "Origin not allowed")
-        if (!lanEnabled() && !isLoopbackHost(request.header("host"))) {
+        if (!viaRemote && !lanEnabled() && !isLoopbackHost(request.header("host"))) {
             return Decision.Denied(403, "Host not allowed")
         }
-        val key = remote.hostAddress.orEmpty()
+        val key = if (viaRemote) "remote:" + (request.header("x-eta-caller") ?: "?") else remote.hostAddress.orEmpty()
         val now = clock()
         failures[key]?.let { window ->
             if (window.blockedUntil > now) {
@@ -46,12 +51,20 @@ internal class McpServerAccess(
             ?.substring(BEARER_PREFIX.length)
             ?.trim()
             .orEmpty()
-        if (!MessageDigest.isEqual(presented.toByteArray(), expected.toByteArray())) {
+        if (!MessageDigest.isEqual(presented.toByteArray(), expected.toByteArray()) && !oauthToken(presented)) {
             recordFailure(key, now)
             return Decision.Denied(401, "Invalid or missing bearer token", mapOf("WWW-Authenticate" to "Bearer"))
         }
         failures.remove(key)
         return Decision.Allowed
+    }
+
+    /** 经内嵌 Tailscale 子进程转发的请求：只认本机回环来源加共享密钥，调用方自带同名头不算数。 */
+    fun isRemoteRequest(request: McpHttpRequest): Boolean {
+        if (!request.remoteAddress.isLoopbackAddress) return false
+        val secret = remoteSecret()?.takeIf { it.isNotBlank() } ?: return false
+        val given = request.header("x-eta-tailscale") ?: return false
+        return MessageDigest.isEqual(given.toByteArray(), secret.toByteArray())
     }
 
     private fun recordFailure(key: String, now: Long) {

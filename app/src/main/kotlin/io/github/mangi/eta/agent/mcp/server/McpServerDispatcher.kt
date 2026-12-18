@@ -29,6 +29,9 @@ internal class McpServerDispatcher(
     private val backend: McpServerBackend,
     private val access: McpServerAccess,
     private val serverVersion: String,
+    private val oauth: io.github.mangi.eta.agent.mcp.server.remote.RemoteOAuth? = null,
+    /** 有 AI 连进来时登记（名字、经哪条路：remote/wifi/usb）。 */
+    private val onClient: (String, String) -> Unit = { _, _ -> },
 ) {
     /** 旧版协议会话 ID → 客户端名称，按访问顺序淘汰。 */
     private val legacySessions = object : LinkedHashMap<String, String>(16, 0.75f, true) {
@@ -37,6 +40,7 @@ internal class McpServerDispatcher(
     }
 
     fun handle(request: McpHttpRequest): McpHttpResponse {
+        if (oauth != null && oauth.handles(request.path)) return oauth.handle(request)
         if (request.path != ENDPOINT_PATH) return McpHttpResponse(404)
         when (val decision = access.check(request)) {
             McpServerAccess.Decision.Allowed -> Unit
@@ -72,7 +76,7 @@ internal class McpServerDispatcher(
         val params = message.optJSONObject("params") ?: JSONObject()
         val modernVersion = params.optJSONObject("_meta")?.optString(META_PROTOCOL_VERSION)?.takeIf { it.isNotBlank() }
         return when {
-            method == "initialize" -> initializeLegacy(id, params)
+            method == "initialize" -> initializeLegacy(request, id, params)
             modernVersion != null -> modern(request, id, isNotification, method, params, modernVersion)
             else -> legacy(request, id, isNotification, method, params)
         }
@@ -107,6 +111,7 @@ internal class McpServerDispatcher(
         }
         if (isNotification) return McpHttpResponse(202)
         val clientName = params.optJSONObject("_meta")?.optJSONObject(META_CLIENT_INFO)?.optString("name").orEmpty()
+        if (clientName.isNotBlank()) onClient(clientName, viaOf(request))
         val result = when (method) {
             "server/discover" -> JSONObject()
                 .put("supportedVersions", JSONArray(SUPPORTED_VERSIONS))
@@ -152,10 +157,11 @@ internal class McpServerDispatcher(
         return success(id, result, sessionHeaders)
     }
 
-    private fun initializeLegacy(id: Any, params: JSONObject): McpHttpResponse {
+    private fun initializeLegacy(request: McpHttpRequest, id: Any, params: JSONObject): McpHttpResponse {
         val requested = params.optString("protocolVersion")
         val negotiated = if (requested in LEGACY_VERSIONS) requested else LEGACY_VERSIONS.first()
         val clientName = params.optJSONObject("clientInfo")?.optString("name").orEmpty()
+        onClient(clientName, viaOf(request))
         val sessionId = UUID.randomUUID().toString()
         synchronized(legacySessions) { legacySessions[sessionId] = clientName }
         val result = JSONObject()
@@ -164,6 +170,12 @@ internal class McpServerDispatcher(
             .put("serverInfo", serverInfo())
             .put("instructions", backend.instructions)
         return success(id, result, mapOf(HEADER_SESSION_ID_CANONICAL to sessionId))
+    }
+
+    private fun viaOf(request: McpHttpRequest): String = when {
+        access.isRemoteRequest(request) -> "remote"
+        request.remoteAddress.isLoopbackAddress -> "usb"
+        else -> "wifi"
     }
 
     private fun callTool(

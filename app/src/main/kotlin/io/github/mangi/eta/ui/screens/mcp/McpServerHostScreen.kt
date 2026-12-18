@@ -144,6 +144,7 @@ internal fun McpServerHostScreen(
     var confirmRoot by remember { mutableStateOf(false) }
     var confirmRegenerate by remember { mutableStateOf(false) }
     var editPort by remember { mutableStateOf(false) }
+    var connectPage by remember { mutableStateOf(ConnectPage.Home) }
     var portError by remember { mutableStateOf(false) }
     val portState = remember { TextFieldState() }
     val backdrop = currentGlassOverlayBackdrop()
@@ -178,7 +179,7 @@ internal fun McpServerHostScreen(
     }
 
     ScaffoldPage(
-        title = stringResource(R.string.mcp_host_title),
+        title = stringResource(R.string.connect_title),
         onBack = onBack,
         overlay = {
             GlassDialog(
@@ -297,6 +298,23 @@ internal fun McpServerHostScreen(
         }
         // 关闭时服务完全不监听（包括本机地址），其余设置一并隐藏
         if (!settings.enabled) return@ScaffoldPage
+
+        item(key = "connect") {
+            ConnectAiSection(
+                page = connectPage,
+                onPage = { connectPage = it },
+                token = token,
+                port = port,
+                lanAddresses = status.lanAddresses,
+                lanEnabled = settings.lanEnabled,
+                onLanChange = { enabled ->
+                    update { it.copy(lanEnabled = enabled) }
+                    if (enabled && !localNetworkGranted) requestLocalNetwork()
+                },
+                onEnsureEnabled = { update { it.copy(enabled = true) } },
+            )
+        }
+        if (connectPage != ConnectPage.Home) return@ScaffoldPage
 
         item(key = "connection") {
             SmallTitle(stringResource(R.string.mcp_host_group_connection))

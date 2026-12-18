@@ -1,0 +1,13 @@
+etats — Eta 的 Tailscale 子程序
+================================
+
+本子程序基于 Tailscale 的 tsnet 库（tailscale.com），
+Tailscale 以 BSD-3-Clause 许可证发布：
+https://github.com/tailscale/tailscale/blob/main/LICENSE
+
+整体设计思路（安卓子进程内嵌 tsnet、由 App 交网络快照、
+Funnel 公网入口反向代理到本地服务）借鉴 Mika：
+https://github.com/wangzan101/Mika
+Mika 以 Apache License 2.0 发布。
+
+本目录代码为 Eta 项目的一部分，许可证见 LICENSE。
