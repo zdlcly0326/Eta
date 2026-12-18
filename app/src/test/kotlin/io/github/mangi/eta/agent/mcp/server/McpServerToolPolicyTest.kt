@@ -28,6 +28,16 @@ class McpServerToolPolicyTest {
         excluded.forEach { assertNull(it, McpServerToolPolicy.tierOf(it)) }
     }
 
+    /** 虚拟屏 GUI 操作是远程连接的主要用途：屏幕分级默认开启，敏感分级仍默认关。 */
+    @Test
+    fun screenTierEnabledByDefault() {
+        assertTrue(McpExposureTier.SCREEN in McpExposureTier.defaults)
+        assertEquals(McpExposureTier.SCREEN, McpServerToolPolicy.tierOf("observe_screen"))
+        assertEquals(McpExposureTier.SCREEN, McpServerToolPolicy.tierOf("tap_element"))
+        assertFalse(McpExposureTier.PERSONAL in McpExposureTier.defaults)
+        assertFalse(McpExposureTier.CREDENTIALS in McpExposureTier.defaults)
+    }
+
     @Test
     fun toolResultMapsErrorsAndDataUrlImages() {
         val result = McpServerToolBridge.toCallToolResult(

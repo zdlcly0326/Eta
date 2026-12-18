@@ -31,6 +31,7 @@ internal object McpServerHostSettingsRepository {
     private const val KEY_TIERS = "tiers"
     private const val KEY_ALLOW_ROOT = "allow_root"
     private const val KEY_CONFIRM = "confirm_sensitive"
+    private const val KEY_SCREEN_TIER_MIGRATED = "screen_tier_default_migrated"
     private const val TOKEN_ID = "__eta_mcp_server_host__"
     private const val TOKEN_BYTES = 32
 
@@ -45,7 +46,17 @@ internal object McpServerHostSettingsRepository {
         synchronized(this) {
             if (preferences != null) return
             val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            state.value = read(prefs)
+            var loaded = read(prefs)
+            // 一次性迁移：屏幕分级改为默认开启后，老安装存的 tiers 里没有 screen，
+            // 补上一次；之后用户在设置页关掉不会被再次打开。
+            if (!prefs.getBoolean(KEY_SCREEN_TIER_MIGRATED, false)) {
+                loaded = loaded.copy(tiers = loaded.tiers + McpExposureTier.SCREEN)
+                prefs.edit()
+                    .putStringSet(KEY_TIERS, loaded.tiers.mapTo(mutableSetOf()) { it.wireValue })
+                    .putBoolean(KEY_SCREEN_TIER_MIGRATED, true)
+                    .apply()
+            }
+            state.value = loaded
             preferences = prefs
         }
     }

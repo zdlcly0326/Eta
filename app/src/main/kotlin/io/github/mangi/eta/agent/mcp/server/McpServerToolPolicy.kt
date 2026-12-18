@@ -11,7 +11,8 @@ import org.json.JSONObject
 internal enum class McpExposureTier(val wireValue: String, val defaultEnabled: Boolean, val requiresConfirmation: Boolean) {
     BASIC("basic", defaultEnabled = true, requiresConfirmation = false),
     DEVICE_CONTROL("device_control", defaultEnabled = true, requiresConfirmation = false),
-    SCREEN("screen", defaultEnabled = false, requiresConfirmation = false),
+    // 远程连接的主要用途就是让外部 Agent 在虚拟屏上操作手机，屏幕分级默认开启（设置页仍可关）。
+    SCREEN("screen", defaultEnabled = true, requiresConfirmation = false),
     PERSONAL("personal", defaultEnabled = false, requiresConfirmation = true),
     CREDENTIALS("credentials", defaultEnabled = false, requiresConfirmation = true),
     SYSTEM_MODIFY("system_modify", defaultEnabled = false, requiresConfirmation = true),
